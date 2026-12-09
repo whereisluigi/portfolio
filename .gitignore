@@ -1,0 +1,9 @@
+# Local parameter files may contain secrets
+*.local.json
+*.local.bicepparam
+*.secrets.*
+
+# Local tooling
+.azure/
+*.intunewin
+.vscode/
