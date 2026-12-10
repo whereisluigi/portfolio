@@ -38,3 +38,4 @@ jobs:
       parameters-json: ${{ format('{{"resourceGroupName":"rg-bicep","defaultOutboundAccess":{0}}}', inputs.outbound-access || false) }}
       secure-param-name: adminPassword
       secure-secret-name: SQL_ADMIN_PASSWORD
+    secrets: inherit
