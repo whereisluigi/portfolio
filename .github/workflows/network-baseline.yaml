@@ -31,5 +31,5 @@ jobs:
       deployment-name: deploy-netbase
       location: eastus
       mode: ${{ inputs.mode || 'whatif' }}
-      parameters-json: '{"resourceGroupName":"rg-bicep"}'
+      parameters-json: '{"resourceGroupName":"rg-bicep","tags":{"Environment":"sandbox","Owner":"whereisluigi"}}'
     secrets: inherit
