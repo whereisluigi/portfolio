@@ -1,0 +1,35 @@
+name: Network Baseline
+
+on:
+  pull_request:
+    paths:
+      - "bicep/Deployments/network-baseline/**"
+      - "bicep/Modules/**"
+      - ".github/workflows/network-baseline.yaml"
+      - ".github/workflows/deploy-bicep.yaml"
+
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: whatif previews only, deploy applies the changes
+        type: choice
+        options:
+          - whatif
+          - deploy
+        default: whatif
+
+permissions: {}
+
+jobs:
+  network-baseline:
+    uses: ./.github/workflows/deploy-bicep.yaml
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      template-path: bicep/Deployments/network-baseline/main.bicep
+      deployment-name: deploy-netbase
+      location: eastus
+      mode: ${{ inputs.mode || 'whatif' }}
+      parameters-json: '{"resourceGroupName":"rg-bicep"}'
+    secrets: inherit
