@@ -7,3 +7,6 @@
 .azure/
 *.intunewin
 .vscode/
+
+# Local-only notes (never committed)
+*.local.md
