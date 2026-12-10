@@ -24,6 +24,11 @@ param location string = 'eastus'
 @description('Name of the resource group to create.')
 param resourceGroupName string = 'rg-sqlvm-demo'
 
+@description('Tags applied to the resource group. A "Require a tag on resource groups" policy expects the Environment key.')
+param tags object = {
+  Environment: 'sandbox'
+}
+
 @description('Azure VM resource name. The SQL VM resource uses the same name.')
 param vmName string = 'vm-sqlvm-demo'
 
@@ -61,6 +66,7 @@ param privateIPAddress string = '10.0.0.4'
 resource rg 'Microsoft.Resources/resourceGroups@2025-04-01' = {
   name: resourceGroupName
   location: location
+  tags: tags
 }
 
 module resources 'resources.bicep' = {
