@@ -7,6 +7,7 @@ Bicep Infrastructure as code and cloud engineering projects. Each project is sel
 | Project | Stack | Description |
 | --- | --- | --- |
 | [SQL Server on Azure VM](bicep/Deployments/sql-server-vm) | Bicep | Modular deployment of a SQL Server 2022 VM with Trusted Launch, Entra ID login, and separate data and log disks |
+| [Network baseline](bicep/Deployments/network-baseline) | Bicep | Minimal VNet and private subnet built from the shared networking modules; deployed through GitHub Actions |
 
 ## Repository layout
 
