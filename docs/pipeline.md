@@ -50,6 +50,7 @@ Each caller is about 30 lines. It holds only what is specific to its deployment:
 - **Two narrow roles.** The pipeline identity has a custom role that can only create, validate and read deployments at subscription scope, plus Contributor on one resource group. It cannot create other resource groups, assign roles or touch anything outside that group.
 - **Least-privilege tokens.** Workflows declare `permissions: {}` and grant each job only what it needs, and the repository default for the GitHub token is read-only.
 - **Public-repository hardening.** Workflow runs from outside contributors need approval. Pull request runs never log in to Azure and never see secrets.
+- **Third-party actions are pinned to commit SHAs.** Each `uses:` reference is a full commit SHA, so a moved or hijacked tag cannot change what runs. Dependabot opens a weekly pull request to bump them, and a repository setting rejects any workflow that references an action by tag.
 - **Secrets stay out of the repo.** Sensitive template parameters are `@secure()`. The pipeline fills them from an environment secret at run time.
 
 ## One-time setup
