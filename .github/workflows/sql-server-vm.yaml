@@ -1,0 +1,40 @@
+name: SQL Server VM
+
+on:
+  pull_request:
+    paths:
+      - "bicep/Deployments/sql-server-vm/**"
+      - "bicep/Modules/**"
+      - ".github/workflows/sql-server-vm.yaml"
+      - ".github/workflows/deploy-bicep.yaml"
+
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: whatif previews only, deploy applies the changes
+        type: choice
+        options:
+          - whatif
+          - deploy
+        default: whatif
+      outbound-access:
+        description: Temporary default outbound access (the Entra login extension needs it before hub peering exists)
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  sql-server-vm:
+    uses: ./.github/workflows/deploy-bicep.yaml
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      template-path: bicep/Deployments/sql-server-vm/main.bicep
+      deployment-name: deploy-sqlvm
+      location: eastus
+      mode: ${{ inputs.mode || 'whatif' }}
+      parameters-json: ${{ format('{{"resourceGroupName":"rg-bicep","defaultOutboundAccess":{0}}}', inputs.outbound-access || false) }}
+      secure-param-name: adminPassword
+      secure-secret-name: SQL_ADMIN_PASSWORD

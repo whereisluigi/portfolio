@@ -1,0 +1,126 @@
+name: Deploy Bicep
+
+on:
+  workflow_call:
+    inputs:
+      template-path:
+        description: Path to the entry .bicep file, e.g. bicep/Deployments/sql-server-vm/main.bicep
+        type: string
+        required: true
+      deployment-name:
+        description: ARM deployment name, also used to serialize runs of the same deployment
+        type: string
+        required: true
+      location:
+        description: Region for the subscription-scope deployment record
+        type: string
+        required: true
+      parameters-json:
+        description: Non-secret Bicep parameters as a JSON object, e.g. {"resourceGroupName":"rg-bicep"}
+        type: string
+        default: "{}"
+      secure-param-name:
+        description: Name of a @secure() Bicep parameter to fill from an environment secret (optional)
+        type: string
+        default: ""
+      secure-secret-name:
+        description: Name of the environment secret holding that value (optional)
+        type: string
+        default: ""
+      mode:
+        description: whatif = validate and preview only, deploy = also apply
+        type: string
+        default: whatif
+      environment:
+        type: string
+        default: sandbox
+
+permissions: {}
+
+jobs:
+  lint:
+    name: Lint and build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bicep lint
+        env:
+          TEMPLATE: ${{ inputs.template-path }}
+        run: az bicep lint --file "$TEMPLATE"
+
+  deploy:
+    name: Validate, what-if, deploy
+    needs: lint
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.deployment-name }}
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure login (OIDC, no stored secret)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build parameters file
+        env:
+          PARAMS_JSON: ${{ inputs.parameters-json }}
+          SECURE_NAME: ${{ inputs.secure-param-name }}
+          SECURE_VALUE: ${{ inputs.secure-secret-name != '' && secrets[inputs.secure-secret-name] || '' }}
+        run: |
+          set -euo pipefail
+          jq -n '
+            ($ENV.PARAMS_JSON | fromjson | with_entries(.value |= {value: .}))
+            + (if ($ENV.SECURE_NAME // "") != ""
+               then {($ENV.SECURE_NAME): {value: $ENV.SECURE_VALUE}}
+               else {} end)
+            | {"$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+               contentVersion: "1.0.0.0",
+               parameters: .}
+          ' > "$RUNNER_TEMP/params.json"
+
+      - name: Validate
+        env:
+          TEMPLATE: ${{ inputs.template-path }}
+          LOCATION: ${{ inputs.location }}
+        run: |
+          az deployment sub validate \
+            --location "$LOCATION" \
+            --template-file "$TEMPLATE" \
+            --parameters "@$RUNNER_TEMP/params.json"
+
+      - name: What-if
+        env:
+          TEMPLATE: ${{ inputs.template-path }}
+          LOCATION: ${{ inputs.location }}
+          NAME: ${{ inputs.deployment-name }}
+        run: |
+          az deployment sub what-if \
+            --name "$NAME" \
+            --location "$LOCATION" \
+            --template-file "$TEMPLATE" \
+            --parameters "@$RUNNER_TEMP/params.json"
+
+      - name: Deploy
+        if: inputs.mode == 'deploy'
+        env:
+          TEMPLATE: ${{ inputs.template-path }}
+          LOCATION: ${{ inputs.location }}
+          NAME: ${{ inputs.deployment-name }}
+        run: |
+          az deployment sub create \
+            --name "$NAME" \
+            --location "$LOCATION" \
+            --template-file "$TEMPLATE" \
+            --parameters "@$RUNNER_TEMP/params.json"
